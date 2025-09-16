@@ -19,6 +19,8 @@ app.use(express.static("views"));
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS.split(",");
 
+console.log("ALLOWED_ORIGINS :", allowedOrigins);
+
 app.use(
   cors({
     origin: (origin, callback) => {
