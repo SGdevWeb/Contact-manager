@@ -14,8 +14,9 @@ const { requireAdmin } = require("./middleware/auth");
 dotenv.config();
 
 const app = express();
+
 app.use(bodyParser.json());
-app.use(express.static("views"));
+app.use(express.static("public"));
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS.split(",");
 
@@ -70,11 +71,24 @@ app.use("/api/contact", contactRoutes);
 app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "views", "login.html"));
 });
-app.get("/admin", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "adminForm.html"));
+
+app.get("/dashboard", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "dashboard.html"));
 });
-app.get("/admin/clients", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "adminClients.html"));
+
+app.get("/", (req, res) => {
+  if (req.session && req.session.user) {
+    res.redirect("/dashboard");
+  } else {
+    res.redirect("/login");
+  }
+});
+
+app.get("/partials/create", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views/partials/createClient.html"));
+});
+app.get("/partials/clients", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views/partials/clientsList.html"));
 });
 
 app.listen(process.env.PORT, () => {
