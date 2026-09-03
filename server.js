@@ -8,6 +8,7 @@ const cors = require("cors");
 
 const clientRoutes = require("./routes/clients");
 const adminRoutes = require("./routes/admin");
+const adminUserRoutes = require("./routes/adminUsers");
 const contactRoutes = require("./routes/contact");
 const { requireAdmin } = require("./middleware/auth");
 
@@ -61,7 +62,8 @@ app.use(
 
 // Routes API
 app.use("/api/admin", adminRoutes);
-app.use("/api/clients", requireAdmin, clientRoutes);
+app.use("/api/admin/admins", requireAdmin, adminUserRoutes);
+app.use("/api/admin/clients", requireAdmin, clientRoutes);
 app.use("/api/contact", contactRoutes);
 
 // Routes HTML
@@ -69,10 +71,16 @@ app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "views", "login.html"));
 });
 app.get("/admin", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "adminForm.html"));
+  res.sendFile(path.join(__dirname, "views", "adminDashboard.html"));
 });
 app.get("/admin/clients", (req, res) => {
   res.sendFile(path.join(__dirname, "views", "adminClients.html"));
+});
+app.get("/admin/clients/nouveau", (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "adminForm.html"));
+});
+app.get("/admin/admins", (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "adminAdmins.html"));
 });
 
 app.listen(process.env.PORT, () => {

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Administrateurs - Contact Manager</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <span class="brand">Contact Manager</span>
+        <a href="/admin" class="nav-link">Tableau de bord</a>
+        <a href="/admin/clients" class="nav-link">Clients</a>
+        <a href="/admin/admins" class="nav-link active">Administrateurs</a>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="logout-btn">Déconnexion</button>
+      </aside>
+      <main class="main">
+        <h1>Administrateurs</h1>
+        <p class="subtitle">Créez et gérez les comptes d'administration.</p>
+
+        <div class="alert" id="alert"></div>
+
+        <div class="card">
+          <h2>Créer un administrateur</h2>
+          <form id="adminForm">
+            <div class="form-group">
+              <label for="username">Nom d'utilisateur</label>
+              <input type="text" name="username" id="username" required />
+            </div>
+            <div class="form-group">
+              <label for="password">Mot de passe</label>
+              <input
+                type="password"
+                name="password"
+                id="password"
+                minlength="6"
+                required
+              />
+            </div>
+            <button type="submit" class="btn">Créer l'admin</button>
+          </form>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom d'utilisateur</th>
+                <th>Créé le</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminsBody"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const alertBox = document.getElementById("alert");
+
+      function showAlert(message, type) {
+        alertBox.className = "alert show alert-" + type;
+        alertBox.textContent = message;
+        setTimeout(() => {
+          alertBox.className = "alert";
+        }, 4000);
+      }
+
+      function checkSession() {
+        return fetch("/api/admin/check-session")
+          .then((res) => {
+            if (!res.ok) window.location.href = "/login";
+          })
+          .catch(() => {
+            window.location.href = "/login";
+          });
+      }
+
+      async function loadAdmins() {
+        const res = await fetch("/api/admin/admins", {
+          credentials: "include",
+        });
+        if (!res.ok) {
+          showAlert("Erreur lors du chargement des admins", "error");
+          return;
+        }
+        const data = await res.json();
+        const tbody = document.getElementById("adminsBody");
+        tbody.innerHTML = "";
+
+        if (data.admins.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="3" class="empty">Aucun administrateur</td></tr>';
+          return;
+        }
+
+        data.admins.forEach((admin) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${admin.username}</td>
+            <td>${new Date(admin.createdAt).toLocaleString()}</td>
+            <td>
+              <button class="btn btn-danger delete-btn" data-id="${admin.id}" data-username="${admin.username}">
+                Supprimer
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll(".delete-btn").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.id;
+            const username = btn.dataset.username;
+            if (
+              !confirm(
+                `Supprimer l'administrateur "${username}" ?`
+              )
+            )
+              return;
+
+            const res = await fetch(`/api/admin/admins/${id}`, {
+              method: "DELETE",
+              credentials: "include",
+            });
+            const result = await res.json();
+            if (res.ok) {
+              showAlert("Admin supprimé", "success");
+              loadAdmins();
+            } else {
+              showAlert(result.error || "Erreur lors de la suppression", "error");
+            }
+          });
+        });
+      }
+
+      document
+        .getElementById("adminForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const form = new FormData(e.target);
+          const body = Object.fromEntries(form.entries());
+
+          const res = await fetch("/api/admin/admins", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(body),
+          });
+          const result = await res.json();
+
+          if (res.ok) {
+            showAlert(`Admin "${result.admin.username}" créé avec succès`, "success");
+            e.target.reset();
+            loadAdmins();
+          } else {
+            showAlert(result.error || "Erreur lors de la création", "error");
+          }
+        });
+
+      checkSession().then(loadAdmins);
+
+      document
+        .getElementById("logoutBtn")
+        .addEventListener("click", async () => {
+          const res = await fetch("/api/admin/logout");
+          if (res.ok) window.location.href = "/login";
+          else alert("Erreur lors de la déconnexion");
+        });
+    </script>
+  </body>
+</html>

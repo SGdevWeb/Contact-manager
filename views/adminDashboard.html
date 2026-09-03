@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tableau de bord - Contact Manager</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <span class="brand">Contact Manager</span>
+        <a href="/admin" class="nav-link active">Tableau de bord</a>
+        <a href="/admin/clients" class="nav-link">Clients</a>
+        <a href="/admin/admins" class="nav-link">Administrateurs</a>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="logout-btn">Déconnexion</button>
+      </aside>
+      <main class="main">
+        <h1>Tableau de bord</h1>
+        <p class="subtitle">Gérez vos clients et administrateurs.</p>
+
+        <div class="card">
+          <h2>Actions rapides</h2>
+          <div class="inline-actions">
+            <a class="btn" href="/admin/clients/nouveau">Créer un client</a>
+            <a class="btn btn-link" href="/admin/clients">Voir les clients</a>
+            <a class="btn btn-link" href="/admin/admins">Gérer les admins</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>API publique</h2>
+          <p>
+            L'endpoint public du formulaire de contact reste accessible à
+            <code class="code">POST /api/contact/:clientId</code> avec une clé
+            API.
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      fetch("/api/admin/check-session")
+        .then((res) => {
+          if (!res.ok) window.location.href = "/login";
+        })
+        .catch(() => {
+          window.location.href = "/login";
+        });
+
+      document
+        .getElementById("logoutBtn")
+        .addEventListener("click", async () => {
+          const res = await fetch("/api/admin/logout");
+          if (res.ok) window.location.href = "/login";
+          else alert("Erreur lors de la déconnexion");
+        });
+    </script>
+  </body>
+</html>

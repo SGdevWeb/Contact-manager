@@ -2,85 +2,100 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <title>Liste des Clients</title>
-    <style>
-      table {
-        border-collapse: collapse;
-        width: 100%;
-      }
-      th,
-      td {
-        padding: 8px;
-        border: 1px solid #aaa;
-        text-align: left;
-      }
-      th {
-        background-color: #f0f0f0;
-      }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clients - Contact Manager</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <h1>📋 Liste des Clients</h1>
-    <button id="logoutBtn">Déconnexion</button>
-    <table id="clientsTable">
-      <thead>
-        <tr>
-          <th>Nom</th>
-          <th>Email</th>
-          <th>Client ID</th>
-          <th>API Key</th>
-          <th>Quota Max</th>
-          <th>Messages Envoyés</th>
-          <th>Créé le</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+    <div class="layout">
+      <aside class="sidebar">
+        <span class="brand">Contact Manager</span>
+        <a href="/admin" class="nav-link">Tableau de bord</a>
+        <a href="/admin/clients" class="nav-link active">Clients</a>
+        <a href="/admin/admins" class="nav-link">Administrateurs</a>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="logout-btn">Déconnexion</button>
+      </aside>
+      <main class="main">
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <div>
+            <h1>Clients</h1>
+            <p class="subtitle">Tous les clients enregistrés.</p>
+          </div>
+          <a class="btn" href="/admin/clients/nouveau">Créer un client</a>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Client ID</th>
+                <th>API Key</th>
+                <th>Quota Max</th>
+                <th>Messages Envoyés</th>
+                <th>Créé le</th>
+              </tr>
+            </thead>
+            <tbody id="clientsBody"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
 
     <script>
-      fetch("/api/admin/check-session")
-        .then((res) => {
-          if (!res.ok) {
-            // Pas connecté, redirection vers login
+      function checkSession() {
+        return fetch("/api/admin/check-session")
+          .then((res) => {
+            if (!res.ok) window.location.href = "/login";
+          })
+          .catch(() => {
             window.location.href = "/login";
-          }
-        })
-        .catch(() => {
-          window.location.href = "/login";
-        });
+          });
+      }
 
-      fetch("/api/clients")
-        .then((res) => res.json())
-        .then((data) => {
-          const table = document.querySelector("#clientsTable tbody");
-          data.clients.forEach((client) => {
-            const row = document.createElement("tr");
-            row.innerHTML = `
+      async function loadClients() {
+        const res = await fetch("/api/admin/clients", {
+          credentials: "include",
+        });
+        if (!res.ok) {
+          if (res.status === 403) window.location.href = "/login";
+          return;
+        }
+        const data = await res.json();
+        const tbody = document.getElementById("clientsBody");
+        tbody.innerHTML = "";
+
+        if (data.clients.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="empty">Aucun client enregistré</td></tr>';
+          return;
+        }
+
+        data.clients.forEach((client) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
             <td>${client.name}</td>
             <td>${client.email}</td>
-            <td>${client.clientId}</td>
-            <td>${client.apiKey}</td>
+            <td><span class="code">${client.clientId}</span></td>
+            <td><span class="code">${client.apiKey}</span></td>
             <td>${client.quotaMax}</td>
             <td>${client.messagesSent}</td>
             <td>${new Date(client.createdAt).toLocaleString()}</td>
           `;
-            table.appendChild(row);
-          });
-        })
-        .catch((err) => {
-          alert("Erreur lors du chargement des clients");
-          console.error(err);
+          tbody.appendChild(tr);
         });
+      }
+
+      checkSession().then(loadClients);
 
       document
         .getElementById("logoutBtn")
         .addEventListener("click", async () => {
           const res = await fetch("/api/admin/logout");
-          if (res.ok) {
-            window.location.href = "/login";
-          } else {
-            alert("Erreur lors de la déconnexion");
-          }
+          if (res.ok) window.location.href = "/login";
+          else alert("Erreur lors de la déconnexion");
         });
     </script>
   </body>

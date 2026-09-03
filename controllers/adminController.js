@@ -15,6 +15,7 @@ const login = async (req, res) => {
     return res.status(401).json({ error: "Mot de passe incorrect" });
 
   req.session.isAdmin = true;
+  req.session.adminUsername = admin.username;
   res.json({ success: true });
 };
 
