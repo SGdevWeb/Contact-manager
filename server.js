@@ -15,10 +15,13 @@ const { requireAdmin } = require("./middleware/auth");
 dotenv.config();
 
 const app = express();
+
 app.use(bodyParser.json());
-app.use(express.static("views"));
+app.use(express.static("public"));
 
 const allowedOrigins = process.env.ALLOWED_ORIGINS.split(",");
+
+console.log("ALLOWED_ORIGINS :", allowedOrigins);
 
 app.use(
   cors({
@@ -30,7 +33,7 @@ app.use(
         callback(new Error("Not allowed by CORS"));
       }
     },
-  })
+  }),
 );
 
 // Configuration du store MySQL
@@ -57,7 +60,7 @@ app.use(
       sameSite: "lax",
       maxAge: 86400000,
     },
-  })
+  }),
 );
 
 // Routes API
@@ -73,8 +76,20 @@ app.get("/login", (req, res) => {
 app.get("/admin", (req, res) => {
   res.sendFile(path.join(__dirname, "views", "adminDashboard.html"));
 });
-app.get("/admin/clients", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "adminClients.html"));
+
+app.get("/", (req, res) => {
+  if (req.session && req.session.user) {
+    res.redirect("/dashboard");
+  } else {
+    res.redirect("/login");
+  }
+});
+
+app.get("/partials/create", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views/partials/createClient.html"));
+});
+app.get("/partials/clients", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views/partials/clientsList.html"));
 });
 app.get("/admin/clients/nouveau", (req, res) => {
   res.sendFile(path.join(__dirname, "views", "adminForm.html"));

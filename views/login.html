@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
@@ -16,40 +16,56 @@
       <form id="loginForm">
         <div class="form-group">
           <label for="username">Nom d'utilisateur</label>
-          <input type="text" name="username" id="username" autocomplete="username" required />
+          <input
+            type="text"
+            name="username"
+            id="username"
+            autocomplete="username"
+            required
+          />
         </div>
         <div class="form-group">
           <label for="password">Mot de passe</label>
-          <input type="password" name="password" id="password" autocomplete="current-password" required />
+          <input
+            type="password"
+            name="password"
+            id="password"
+            autocomplete="current-password"
+            required
+          />
         </div>
-        <button type="submit" class="btn" style="width: 100%">Se connecter</button>
+        <button type="submit" class="btn" style="width: 100%">
+          Se connecter
+        </button>
       </form>
     </div>
 
     <script>
       const alertBox = document.getElementById("alert");
 
-      document.getElementById("loginForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        alertBox.className = "alert";
-        const form = new FormData(e.target);
-        const body = Object.fromEntries(form.entries());
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          alertBox.className = "alert";
+          const form = new FormData(e.target);
+          const body = Object.fromEntries(form.entries());
 
-        const res = await fetch("/api/admin/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(body),
+          const res = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(body),
+          });
+
+          if (res.ok) {
+            window.location.href = "/admin";
+          } else {
+            const data = await res.json().catch(() => ({}));
+            alertBox.className = "alert show alert-error";
+            alertBox.textContent = data.error || "Connexion refusée";
+          }
         });
-
-        if (res.ok) {
-          window.location.href = "/admin";
-        } else {
-          const data = await res.json().catch(() => ({}));
-          alertBox.className = "alert show alert-error";
-          alertBox.textContent = data.error || "Connexion refusée";
-        }
-      });
     </script>
   </body>
 </html>
