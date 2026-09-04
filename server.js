@@ -44,7 +44,7 @@ const sessionStore = new MySQLStore({
   database: process.env.DB_NAME,
   clearExpired: true,
   checkExpirationInterval: 900000, // 15 min
-  expiration: 86400000, // 1 jours
+  expiration: 86400000, // 1 jour
 });
 
 // Middleware express-session
@@ -73,29 +73,29 @@ app.use("/api/contact", contactRoutes);
 app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "views", "login.html"));
 });
-app.get("/admin", (req, res) => {
+
+app.get("/admin", requireAdmin, (req, res) => {
   res.sendFile(path.join(__dirname, "views", "adminDashboard.html"));
 });
 
+app.get("/admin/clients", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "clientsList.html"));
+});
+
+app.get("/admin/clients/nouveau", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "createClient.html"));
+});
+
+app.get("/admin/admins", requireAdmin, (req, res) => {
+  res.sendFile(path.join(__dirname, "views", "adminAdmins.html"));
+});
+
 app.get("/", (req, res) => {
-  if (req.session && req.session.user) {
-    res.redirect("/dashboard");
+  if (req.session && req.session.isAdmin) {
+    res.redirect("/admin");
   } else {
     res.redirect("/login");
   }
-});
-
-app.get("/partials/create", requireAdmin, (req, res) => {
-  res.sendFile(path.join(__dirname, "views/partials/createClient.html"));
-});
-app.get("/partials/clients", requireAdmin, (req, res) => {
-  res.sendFile(path.join(__dirname, "views/partials/clientsList.html"));
-});
-app.get("/admin/clients/nouveau", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "adminForm.html"));
-});
-app.get("/admin/admins", (req, res) => {
-  res.sendFile(path.join(__dirname, "views", "adminAdmins.html"));
 });
 
 app.listen(process.env.PORT, () => {

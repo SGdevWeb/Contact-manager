@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tableau de bord - Contact Manager</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
   </head>
   <body>
     <div class="layout">
@@ -18,7 +18,22 @@
       </aside>
       <main class="main">
         <h1>Tableau de bord</h1>
-        <p class="subtitle">Gérez vos clients et administrateurs.</p>
+        <p class="subtitle">Vue d'ensemble de votre application.</p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Clients</div>
+            <div class="stat-value" id="statClients">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Administrateurs</div>
+            <div class="stat-value" id="statAdmins">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Messages envoyés</div>
+            <div class="stat-value" id="statMessages">—</div>
+          </div>
+        </div>
 
         <div class="card">
           <h2>Actions rapides</h2>
@@ -32,30 +47,52 @@
         <div class="card">
           <h2>API publique</h2>
           <p>
-            L'endpoint public du formulaire de contact reste accessible à
-            <code class="code">POST /api/contact/:clientId</code> avec une clé
-            API.
+            L'endpoint public du formulaire de contact est accessible via
+            <code>POST /api/contact/:clientId</code> avec une clé API
+            dans le header <code>Authorization: Bearer &lt;clé&gt;</code>.
           </p>
         </div>
       </main>
     </div>
 
     <script>
-      fetch("/api/admin/check-session")
-        .then((res) => {
-          if (!res.ok) window.location.href = "/login";
-        })
-        .catch(() => {
-          window.location.href = "/login";
-        });
+      function checkSession() {
+        return fetch("/api/admin/check-session")
+          .then((res) => { if (!res.ok) window.location.href = "/login"; })
+          .catch(() => { window.location.href = "/login"; });
+      }
 
-      document
-        .getElementById("logoutBtn")
-        .addEventListener("click", async () => {
-          const res = await fetch("/api/admin/logout");
-          if (res.ok) window.location.href = "/login";
-          else alert("Erreur lors de la déconnexion");
-        });
+      async function loadStats() {
+        try {
+          const [clientsRes, adminsRes] = await Promise.all([
+            fetch("/api/admin/clients", { credentials: "include" }),
+            fetch("/api/admin/admins", { credentials: "include" }),
+          ]);
+
+          if (clientsRes.ok) {
+            const clientsData = await clientsRes.json();
+            const clients = clientsData.clients || [];
+            document.getElementById("statClients").textContent = clients.length;
+            const totalMessages = clients.reduce((sum, c) => sum + (c.messagesSent || 0), 0);
+            document.getElementById("statMessages").textContent = totalMessages.toLocaleString("fr-FR");
+          }
+
+          if (adminsRes.ok) {
+            const adminsData = await adminsRes.json();
+            document.getElementById("statAdmins").textContent = (adminsData.admins || []).length;
+          }
+        } catch (err) {
+          console.error("Erreur chargement stats:", err);
+        }
+      }
+
+      checkSession().then(loadStats);
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        const res = await fetch("/api/admin/logout");
+        if (res.ok) window.location.href = "/login";
+        else alert("Erreur lors de la déconnexion");
+      });
     </script>
   </body>
 </html>

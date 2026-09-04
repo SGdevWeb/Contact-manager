@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clients - Contact Manager</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <span class="brand">Contact Manager</span>
+        <a href="/admin" class="nav-link">Tableau de bord</a>
+        <a href="/admin/clients" class="nav-link active">Clients</a>
+        <a href="/admin/admins" class="nav-link">Administrateurs</a>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="logout-btn">Déconnexion</button>
+      </aside>
+      <main class="main">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <div>
+            <h1>Clients</h1>
+            <p class="subtitle">Gérez vos clients et leurs clés API.</p>
+          </div>
+          <a class="btn" href="/admin/clients/nouveau">Créer un client</a>
+        </div>
+
+        <div class="alert" id="alert"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Email</th>
+                <th>Client ID</th>
+                <th>API Key</th>
+                <th>Quota</th>
+                <th>Messages</th>
+                <th>Créé le</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="clientsBody">
+              <tr>
+                <td colspan="8" class="empty">Chargement...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const alertBox = document.getElementById("alert");
+
+      function showAlert(message, type) {
+        alertBox.className = "alert show alert-" + type;
+        alertBox.textContent = message;
+        setTimeout(() => { alertBox.className = "alert"; }, 4000);
+      }
+
+      function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+          showAlert("Copié dans le presse-papier", "success");
+        }).catch(() => {
+          showAlert("Erreur lors de la copie", "error");
+        });
+      }
+
+      function maskKey(key) {
+        return key.substring(0, 8) + "..." + key.substring(key.length - 4);
+      }
+
+      function checkSession() {
+        return fetch("/api/admin/check-session")
+          .then((res) => { if (!res.ok) window.location.href = "/login"; })
+          .catch(() => { window.location.href = "/login"; });
+      }
+
+      async function loadClients() {
+        const res = await fetch("/api/admin/clients", { credentials: "include" });
+        if (!res.ok) {
+          showAlert("Erreur lors du chargement des clients", "error");
+          return;
+        }
+        const data = await res.json();
+        const tbody = document.getElementById("clientsBody");
+
+        if (data.clients.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty">Aucun client pour le moment.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.clients.map((client) => `
+          <tr>
+            <td><strong>${client.name}</strong></td>
+            <td>${client.email}</td>
+            <td>
+              <code>${client.clientId.substring(0, 8)}...</code>
+              <button class="copy-btn" onclick="copyToClipboard('${client.clientId}')" title="Copier le Client ID">📋</button>
+            </td>
+            <td>
+              <code>${maskKey(client.apiKey)}</code>
+              <button class="copy-btn" onclick="copyToClipboard('${client.apiKey}')" title="Copier la clé API">📋</button>
+            </td>
+            <td>${client.quotaMax}</td>
+            <td>${client.messagesSent}</td>
+            <td>${new Date(client.createdAt).toLocaleDateString("fr-FR")}</td>
+            <td>
+              <button class="btn btn-danger" onclick="deleteClient('${client.clientId}', '${client.name}')">Supprimer</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      async function deleteClient(clientId, name) {
+        if (!confirm(`Supprimer le client "${name}" ? Cette action est irréversible.`)) return;
+
+        const res = await fetch(`/api/admin/clients/${clientId}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        const result = await res.json();
+        if (res.ok) {
+          showAlert("Client supprimé", "success");
+          loadClients();
+        } else {
+          showAlert(result.error || "Erreur lors de la suppression", "error");
+        }
+      }
+
+      checkSession().then(loadClients);
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        const res = await fetch("/api/admin/logout");
+        if (res.ok) window.location.href = "/login";
+        else alert("Erreur lors de la déconnexion");
+      });
+    </script>
+  </body>
+</html>

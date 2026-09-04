@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Créer un client - Contact Manager</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <span class="brand">Contact Manager</span>
+        <a href="/admin" class="nav-link">Tableau de bord</a>
+        <a href="/admin/clients" class="nav-link active">Clients</a>
+        <a href="/admin/admins" class="nav-link">Administrateurs</a>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="logout-btn">Déconnexion</button>
+      </aside>
+      <main class="main">
+        <h1>Créer un client</h1>
+        <p class="subtitle">Ajoutez un nouveau client et recevez sa clé API par email.</p>
+
+        <div class="alert" id="alert"></div>
+
+        <div class="card">
+          <h2>Informations du client</h2>
+          <form id="clientForm">
+            <div class="form-group">
+              <label for="name">Nom</label>
+              <input type="text" id="name" name="name" required placeholder="Nom du client ou de l'entreprise" />
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" required placeholder="contact@example.com" />
+            </div>
+            <div class="form-group">
+              <label for="quotaMax">Quota max (messages)</label>
+              <input type="number" id="quotaMax" name="quotaMax" value="1000" min="1" />
+            </div>
+            <div style="display:flex;gap:8px;margin-top:20px">
+              <button type="submit" class="btn" id="submitBtn">Créer le client</button>
+              <a href="/admin/clients" class="btn btn-link">Annuler</a>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const alertBox = document.getElementById("alert");
+
+      function showAlert(message, type) {
+        alertBox.className = "alert show alert-" + type;
+        alertBox.textContent = message;
+      }
+
+      function checkSession() {
+        return fetch("/api/admin/check-session")
+          .then((res) => { if (!res.ok) window.location.href = "/login"; })
+          .catch(() => { window.location.href = "/login"; });
+      }
+
+      document.getElementById("clientForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById("submitBtn");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Création...";
+
+        const form = new FormData(e.target);
+        const body = Object.fromEntries(form.entries());
+
+        try {
+          const res = await fetch("/api/admin/clients", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(body),
+          });
+          const result = await res.json();
+
+          if (res.ok) {
+            showAlert("Client créé avec succès ! Un email avec la clé API a été envoyé.", "success");
+            e.target.reset();
+            setTimeout(() => { window.location.href = "/admin/clients"; }, 2000);
+          } else {
+            showAlert(result.error || "Erreur lors de la création", "error");
+          }
+        } catch (err) {
+          showAlert("Erreur réseau", "error");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Créer le client";
+        }
+      });
+
+      checkSession();
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        const res = await fetch("/api/admin/logout");
+        if (res.ok) window.location.href = "/login";
+        else alert("Erreur lors de la déconnexion");
+      });
+    </script>
+  </body>
+</html>

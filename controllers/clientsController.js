@@ -12,7 +12,7 @@ const createClient = async (req, res) => {
   const apiKey = crypto.randomBytes(32).toString("hex");
 
   try {
-    const [rows] = await db.execute(
+    await db.execute(
       "INSERT INTO clients (clientId, apiKey, email, name, quotaMax, messagesSent) VALUES (?,?,?,?,?,0)",
       [clientId, apiKey, email, name, quotaMax]
     );
@@ -41,4 +41,21 @@ const getAllClients = async (req, res) => {
   }
 };
 
-module.exports = { createClient, getAllClients };
+const deleteClient = async (req, res) => {
+  const { clientId } = req.params;
+
+  try {
+    const [rows] = await db.execute("SELECT id FROM clients WHERE clientId = ?", [clientId]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Client introuvable" });
+    }
+
+    await db.execute("DELETE FROM clients WHERE clientId = ?", [clientId]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Erreur lors de la suppression du client" });
+  }
+};
+
+module.exports = { createClient, getAllClients, deleteClient };
